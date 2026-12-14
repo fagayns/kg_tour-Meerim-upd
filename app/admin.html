@@ -96,8 +96,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--lake-light)}
   <h1 data-t="h1"></h1>
   <p data-t="sub"></p>
   <div class="admin-tools">
-    <button class="btn light" id="addTour" data-t="addTour"></button>
-    <button class="btn" id="showBookings"><span data-t="bookings"></span><span class="count-badge" id="bookingCount" hidden></span></button>
+    <button class="btn light" id="addTour" type="button" data-t="addTour"></button>
+    <button class="btn" id="showBookings" type="button"><span data-t="bookings"></span><span class="count-badge" id="bookingCount" hidden></span></button>
   </div>
   <svg class="ridge" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 200V120l140-70 90 60 150-90 130 100 120-60 140 90 110-80 160 70 160-50v150z" fill="#1B5570" opacity=".6"/>
@@ -111,9 +111,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--lake-light)}
     <div class="section-head">
       <h2 data-t="toursTitle"></h2>
       <div class="tabs" role="tablist" aria-label="Фильтр туров">
-        <button class="tab" id="allTours" role="tab" aria-selected="true">Все</button>
-        <button class="tab" id="activeTours" role="tab" aria-selected="false">На сайте</button>
-        <button class="tab" id="hiddenTours" role="tab" aria-selected="false">Скрытые</button>
+        <button class="tab" id="allTours" type="button" role="tab" aria-selected="true">Все</button>
+        <button class="tab" id="activeTours" type="button" role="tab" aria-selected="false">На сайте</button>
+        <button class="tab" id="hiddenTours" type="button" role="tab" aria-selected="false">Скрытые</button>
       </div>
     </div>
     <div class="grid" id="grid"></div>
@@ -184,8 +184,8 @@ async function api(url, method = "GET", body) {
     options.body = JSON.stringify(body);
   }
   const r = await fetch(url, options);
-  if (r.status === 401) {            // вход истёк — возвращаем на главную
-    location.href = "/";
+  if (r.status === 401) {            // вход истёк — открываем страницу входа
+    location.href = "/admin/login";
     throw new Error("401 Unauthorized");
   }
   if (!r.ok) throw new Error(r.status + " " + await r.text());
@@ -216,7 +216,7 @@ function renderTours() {
         <h3>${esc(title)}</h3>
         <p>${esc(description)}</p>
         <div class="meta"><span class="price"><small>${esc(text.from)}</small> $${esc(t.price_usd)} <small>· ${esc(t.days)} ${esc(text.days)}</small></span>
-          <div class="card-actions">${t.active ? "" : `<span class="badge">${esc(text.inactive)}</span>`}<button class="edit-btn" data-edit="${t.id}">${esc(text.edit)}</button></div>
+          <div class="card-actions">${t.active ? "" : `<span class="badge">${esc(text.inactive)}</span>`}<button class="edit-btn" type="button" data-edit="${t.id}">${esc(text.edit)}</button></div>
         </div>
       </div>
     </article>`;
@@ -356,8 +356,13 @@ $("#hiddenTours").onclick = () => { filter = "hidden"; updateFilter(); };
 $("#resetForm").onclick = resetForm;
 $("#closeDialog").onclick = () => $("#tourDialog").close();
 $("#logout").onclick = async () => {
-  await fetch("/api/admin/logout", {method:"POST"});
-  location.href = "/";
+  try {
+    const response = await fetch("/api/admin/logout", {method:"POST"});
+    if (!response.ok) throw new Error("Logout request failed: " + response.status);
+    location.href = "/";
+  } catch (err) {
+    say("Не удалось выйти: " + err.message, true);
+  }
 };
 function updateFilter() {
   for (const [id,value] of [["allTours","all"],["activeTours","active"],["hiddenTours","hidden"]])

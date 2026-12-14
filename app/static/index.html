@@ -70,7 +70,7 @@ input:focus,textarea:focus{border-color:var(--lake-light)}
     </div>
     <a class="admin-link" href="/admin/login" data-t="adminLogin"></a>
     <div class="langs" role="group" aria-label="Language">
-      <button data-l="ky">КЫР</button><button data-l="en">EN</button><button data-l="ru">РУС</button><button data-l="es">ES</button>
+      <button type="button" data-l="ky">КЫР</button><button type="button" data-l="en">EN</button><button type="button" data-l="ru">РУС</button><button type="button" data-l="es">ES</button>
     </div>
   </div>
 </header>
@@ -92,19 +92,19 @@ input:focus,textarea:focus{border-color:var(--lake-light)}
 
 <dialog id="dlg">
   <h3 id="dTitle" style="margin:0"></h3>
-  <div id="dForm">
-    <label for="name" data-t="name"></label><input id="name" autocomplete="name">
-    <label for="contact" data-t="contact"></label><input id="contact">
+  <form id="bookingForm">
+    <label for="name" data-t="name"></label><input id="name" autocomplete="name" required>
+    <label for="contact" data-t="contact"></label><input id="contact" required>
     <div class="row">
       <div><label for="date" data-t="date"></label><input id="date" type="date"></div>
       <div><label for="people" data-t="people"></label><input id="people" type="number" min="1" max="50" value="2"></div>
     </div>
     <label for="comment" data-t="comment"></label><textarea id="comment" rows="3"></textarea>
     <div class="actions">
-      <button class="btn" id="send" data-t="send"></button>
-      <button class="btn ghost" id="close" data-t="close"></button>
+      <button class="btn" id="send" type="submit" data-t="send"></button>
+      <button class="btn ghost" id="close" type="button" data-t="close"></button>
     </div>
-  </div>
+  </form>
   <div id="msg" role="status"></div>
 </dialog>
 
@@ -151,28 +151,40 @@ function render(){
 
 document.querySelectorAll(".langs button").forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem("lang", lang); render(); });
 $("#grid").onclick = e => {
-  const id = e.target.dataset.id; if(!id) return;
+  const button = e.target.closest("[data-id]");
+  if(!button) return;
+  const id = button.dataset.id;
   current = tours.find(x => x.id == id);
+  if(!current) return;
   $("#dTitle").textContent = current.title[lang];
-  $("#msg").textContent = ""; $("#dForm").hidden = false;
+  $("#msg").textContent = ""; $("#bookingForm").hidden = false;
   $("#dlg").showModal();
 };
 $("#logout").onclick = async () => {
-  await fetch("/api/auth/logout", {method:"POST"});
-  location.reload();
+  try {
+    const response = await fetch("/api/auth/logout", {method:"POST"});
+    if (!response.ok) throw new Error("Logout request failed: " + response.status);
+    location.reload();
+  } catch {
+    $("#userName").textContent = I18N[lang].err;
+  }
 };
 $("#close").onclick = () => $("#dlg").close();
-$("#send").onclick = async () => {
+$("#bookingForm").onsubmit = async event => {
+  event.preventDefault();
   $("#send").disabled = true;
   try{
     const r = await fetch("/api/bookings", {method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({tour_id: current.id, name: $("#name").value.trim(), contact: $("#contact").value.trim(),
         start_date: $("#date").value || null, people: +$("#people").value || 1,
         comment: $("#comment").value || null, lang})});
-    if(!r.ok) throw 0;
-    $("#msg").textContent = I18N[lang].ok; $("#dForm").hidden = true;
-  }catch{ $("#msg").textContent = I18N[lang].err; }
-  $("#send").disabled = false;
+    if(!r.ok) throw new Error("Booking request failed: " + r.status);
+    $("#msg").textContent = I18N[lang].ok; $("#bookingForm").hidden = true;
+  } catch {
+    $("#msg").textContent = I18N[lang].err;
+  } finally {
+    $("#send").disabled = false;
+  }
 };
 
 Promise.all([fetch("/api/auth/config").then(r => r.json()), fetch("/api/auth/me").then(r => r.json())])
