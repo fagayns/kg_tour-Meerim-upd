@@ -4,19 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KG Tours — вход в админку</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--lake:#0E3B4F;--snow:#F6F8F9;--ink:#12242C;--mute:#5B6B72;--line:#D8E0E3}
-@media(prefers-color-scheme:dark){:root{--snow:#0C1A20;--ink:#E8EEF0;--mute:#9AABB2;--line:#223841}}
+:root{color-scheme:light;--lake:#123D52;--felt:#F26745;--sun:#FFD166;--ink:#172B35;--mute:#667980;--line:#DFE7E1}
 *{box-sizing:border-box}
-body{min-height:100vh;margin:0;padding:24px;display:grid;place-items:center;background:var(--snow);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{width:min(420px,100%);padding:28px;border:1px solid var(--line);border-radius:14px}
-h1{margin:0 0 8px;font-size:24px}
-p{color:var(--mute)}
-label{display:block;margin:20px 0 6px;font-weight:600}
-input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit}
-button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:8px;background:var(--lake);color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer}
-a{display:inline-block;margin-top:18px;color:var(--lake)}
-#error{min-height:1.5em;color:#B83A2E}
+body{min-height:100vh;margin:0;padding:24px;display:grid;place-items:center;background:radial-gradient(ellipse at 85% 12%,rgba(255,209,102,.52),transparent 30%),radial-gradient(ellipse at 10% 88%,rgba(29,100,118,.2),transparent 32%),linear-gradient(140deg,#F7F9F4,#EAF2ED);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif}
+main{position:relative;width:min(440px,100%);padding:42px;border:1px solid rgba(255,255,255,.82);border-radius:28px;background:rgba(255,255,255,.9);box-shadow:0 24px 70px rgba(18,61,82,.14);backdrop-filter:blur(12px)}
+main:before{content:"KG TOURS";display:inline-block;margin-bottom:28px;padding:8px 13px;border-radius:999px;background:#EAF3EF;color:var(--lake);font:700 11px Manrope;letter-spacing:.13em}
+h1{margin:0 0 8px;color:var(--lake);font:700 clamp(25px,6vw,32px)/1.2 Unbounded,sans-serif;letter-spacing:-.055em}
+p{margin:0;color:var(--mute)}
+label{display:block;margin:24px 0 7px;color:var(--lake);font-weight:700;font-size:13px}
+input{width:100%;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:#FBFCFA;color:inherit;font:inherit;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:var(--lake);outline:0;box-shadow:0 0 0 4px rgba(29,100,118,.12)}
+button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:999px;background:var(--felt);color:#fff;font:800 15px Manrope,sans-serif;cursor:pointer;box-shadow:0 10px 24px rgba(242,103,69,.28);transition:transform .2s,background .2s}
+button:hover{background:#DE5333;transform:translateY(-2px)}
+button:disabled{opacity:.65;cursor:wait;transform:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+a{display:inline-block;margin-top:20px;color:var(--lake);font-size:14px;font-weight:700;text-decoration-thickness:1px;text-underline-offset:3px}
+#error{min-height:1.6em;margin-top:12px;color:#B83A2E;font-size:14px;font-weight:700}
+@media(max-width:480px){body{padding:18px}main{padding:30px 24px;border-radius:22px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 </head>
 <body>
