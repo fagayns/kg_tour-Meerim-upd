@@ -1,6 +1,6 @@
 # KG Tours
 
-A tourism website for Kyrgyzstan in four languages (Kyrgyz, English, Russian, Spanish). Visitors browse tour cards and send a booking request. Every request is saved to PostgreSQL and sent to a Telegram chat. An admin panel lets you manage requests and tours.
+A tourism website for Kyrgyzstan in four languages (Kyrgyz, English, Russian, Spanish). Visitors browse tour cards and send a booking request. Every request is saved to PostgreSQL and sent to a Telegram chat. Visitors can create an account or sign in with Google. An admin panel lets you manage requests and tours.
 
 ## Stack
 
@@ -55,9 +55,27 @@ DB_PASSWORD=choose_a_strong_password
 TG_BOT_TOKEN=123456789:AAHxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 TG_CHAT_ID=123456789
 ADMIN_PASSWORD=choose_a_long_password
+GOOGLE_CLIENT_ID=your_google_oauth_client_id
+GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
+COOKIE_SECURE=false
 ```
 
-If `ADMIN_PASSWORD` is empty, admin sign-in is disabled. If the Telegram values are empty, requests are still saved to the database but no message is sent. Never commit `.env`.
+If `ADMIN_PASSWORD` is empty, admin sign-in is disabled. If the Telegram values are empty, requests are still saved to the database but no message is sent. Google sign-in is hidden until all three Google settings are configured. Set `COOKIE_SECURE=true` when serving the site over HTTPS; keep it `false` for local HTTP development. Never commit `.env`.
+
+## Google registration and sign-in
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or select a project and configure the OAuth consent screen.
+2. Create an OAuth client ID with application type **Web application**.
+3. Add `http://localhost:8000/auth/google/callback` as an authorized redirect URI for local development. For a deployed site, add its exact HTTPS callback URL as well, for example `https://your-domain/auth/google/callback`.
+4. Copy the client ID and client secret into `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Add the `GOOGLE_REDIRECT_URI` and `COOKIE_SECURE` settings from the Configuration section if your `.env` already existed. Set `GOOGLE_REDIRECT_URI` to the exact callback URI for the environment you are running.
+5. Restart the app to load the settings:
+
+   ```powershell
+   docker compose up -d --force-recreate app
+   ```
+
+The homepage will show **Sign in with Google** once configured. The first successful sign-in creates the account automatically. Google accounts must have a verified email address.
 
 ## Telegram bot setup
 
@@ -93,8 +111,9 @@ The repository includes a `render.yaml` Blueprint for the FastAPI app and Postgr
 1. Push this repository to GitHub.
 2. In Render, choose **New → Blueprint**, connect `mcrtee/kg_tours`, and deploy the Blueprint from the repository root.
 3. Enter a strong `ADMIN_PASSWORD` when prompted. Render builds the Docker image, creates the database, and assigns its connection URL.
-4. After deployment, open the Render service URL. Use **Admin** on the homepage to sign in.
-5. To enable Telegram notifications, add `TG_BOT_TOKEN` and `TG_CHAT_ID` as environment variables in the Render web service and redeploy.
+4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` in the Render web service environment. The redirect URI must be `https://<your-render-service-domain>/auth/google/callback`, and it must also be listed in Google Cloud Console. Set `COOKIE_SECURE` to `true`.
+5. After deployment, open the Render service URL. Use **Admin** on the homepage to sign in.
+6. To enable Telegram notifications, add `TG_BOT_TOKEN` and `TG_CHAT_ID` as environment variables in the Render web service and redeploy.
 
 The Blueprint uses Render's free plans for a demo. Check Render's current free-tier limits before relying on it for real bookings; use a persistent database plan for production data.
 

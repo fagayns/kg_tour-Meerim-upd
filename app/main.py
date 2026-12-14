@@ -1,8 +1,9 @@
 import asyncio, hashlib, hmac, html, logging, os, secrets, time
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -28,6 +29,137 @@ async def lifespan(_):
     await pool.close()
 
 app = FastAPI(lifespan=lifespan)
+
+OAUTH_STATE_COOKIE = "google_oauth_state"
+USER_SESSION_COOKIE = "user_session"
+USER_SESSION_DAYS = 30
+
+def google_oauth_configured() -> bool:
+    return all(os.getenv(key) for key in (
+        "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI"))
+
+def cookie_is_secure(request: Request) -> bool:
+    return request.url.scheme == "https" or os.getenv("COOKIE_SECURE", "").lower() == "true"
+
+async def find_user(request: Request):
+    token = request.cookies.get(USER_SESSION_COOKIE)
+    if not token:
+        return None
+    async with pool.connection() as c:
+        cur = await c.execute(
+            "SELECT u.id, u.name, u.email FROM user_sessions s "
+            "JOIN users u ON u.id=s.user_id "
+            "WHERE s.token_hash=%s AND s.expires_at > now()",
+            (hashlib.sha256(token.encode()).hexdigest(),))
+        return await cur.fetchone()
+
+@app.get("/api/auth/config")
+async def auth_config():
+    return {"google_enabled": google_oauth_configured()}
+
+@app.get("/api/auth/me")
+async def auth_me(request: Request):
+    user = await find_user(request)
+    return {"user": user}
+
+@app.get("/auth/google")
+async def google_login(request: Request):
+    if not google_oauth_configured():
+        raise HTTPException(503, "Google sign-in is not configured")
+    state = secrets.token_urlsafe(32)
+    redirect_uri = os.environ["GOOGLE_REDIRECT_URI"]
+    query = urlencode({
+        "client_id": os.environ["GOOGLE_CLIENT_ID"],
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "state": state,
+    })
+    response = RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{query}")
+    response.set_cookie(OAUTH_STATE_COOKIE, state, max_age=600, httponly=True,
+                        samesite="lax", secure=cookie_is_secure(request), path="/")
+    return response
+
+@app.get("/auth/google/callback")
+async def google_callback(request: Request, code: str | None = None,
+                          state: str | None = None, error: str | None = None):
+    if not google_oauth_configured():
+        raise HTTPException(503, "Google sign-in is not configured")
+    if error or not code or not state:
+        raise HTTPException(400, "Google sign-in was not completed")
+    saved_state = request.cookies.get(OAUTH_STATE_COOKIE, "")
+    if not saved_state or not secrets.compare_digest(state, saved_state):
+        raise HTTPException(400, "Invalid OAuth state")
+
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            token_response = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "code": code,
+                    "client_id": os.environ["GOOGLE_CLIENT_ID"],
+                    "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
+                    "redirect_uri": os.environ["GOOGLE_REDIRECT_URI"],
+                    "grant_type": "authorization_code",
+                })
+            if token_response.status_code != 200:
+                logging.error("Google token exchange failed with status %s",
+                              token_response.status_code)
+                raise HTTPException(502, "Google sign-in failed")
+            access_token = token_response.json().get("access_token")
+            if not access_token:
+                raise HTTPException(502, "Google did not return an access token")
+            profile_response = await client.get(
+                "https://www.googleapis.com/oauth2/v2/userinfo",
+                headers={"Authorization": f"Bearer {access_token}"})
+            if profile_response.status_code != 200:
+                logging.error("Google user info request failed with status %s",
+                              profile_response.status_code)
+                raise HTTPException(502, "Could not retrieve Google account")
+            profile = profile_response.json()
+    except httpx.HTTPError as exc:
+        logging.error("Google OAuth request failed: %s", exc)
+        raise HTTPException(502, "Could not contact Google") from exc
+
+    google_sub = profile.get("id")
+    email = profile.get("email")
+    name = profile.get("name")
+    if not google_sub or not email or not name or not profile.get("verified_email"):
+        raise HTTPException(400, "Google account must have a verified email")
+
+    async with pool.connection() as c:
+        await c.execute("DELETE FROM user_sessions WHERE expires_at <= now()")
+        cur = await c.execute(
+            "INSERT INTO users (google_sub, email, name) VALUES (%s,%s,%s) "
+            "ON CONFLICT (google_sub) DO UPDATE SET email=EXCLUDED.email, "
+            "name=EXCLUDED.name RETURNING id",
+            (google_sub, email, name))
+        user = await cur.fetchone()
+        token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=USER_SESSION_DAYS)
+        await c.execute(
+            "INSERT INTO user_sessions (token_hash, user_id, expires_at) "
+            "VALUES (%s,%s,%s)",
+            (hashlib.sha256(token.encode()).hexdigest(), user["id"], expires_at))
+
+    response = RedirectResponse("/")
+    response.delete_cookie(OAUTH_STATE_COOKIE, path="/", samesite="lax",
+                           secure=cookie_is_secure(request))
+    response.set_cookie(USER_SESSION_COOKIE, token, max_age=USER_SESSION_DAYS * 86400,
+                        httponly=True, samesite="lax",
+                        secure=cookie_is_secure(request), path="/")
+    return response
+
+@app.post("/api/auth/logout")
+async def user_logout(request: Request, response: Response):
+    token = request.cookies.get(USER_SESSION_COOKIE)
+    if token:
+        async with pool.connection() as c:
+            await c.execute("DELETE FROM user_sessions WHERE token_hash=%s",
+                            (hashlib.sha256(token.encode()).hexdigest(),))
+    response.delete_cookie(USER_SESSION_COOKIE, path="/", samesite="lax",
+                           secure=cookie_is_secure(request))
+    return {"ok": True}
 
 class Booking(BaseModel):
     tour_id: int

@@ -13,6 +13,9 @@ body{margin:0;font:400 16px/1.55 Manrope,system-ui,sans-serif;background:var(--s
 header{display:flex;justify-content:space-between;align-items:center;padding:16px 5vw}
 .logo{font:600 15px Unbounded,sans-serif}
 .admin-link{border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
+.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.auth-controls[hidden]{display:none}
+.user-name{font-size:13px;color:var(--mute)}
 .langs button{background:none;border:1px solid var(--line);color:var(--ink);padding:6px 10px;border-radius:6px;cursor:pointer;font:600 13px Manrope}
 .langs button[aria-pressed=true]{background:var(--lake);color:#fff;border-color:var(--lake)}
 .hero{position:relative;background:linear-gradient(90deg,rgba(8,35,48,.82),rgba(8,35,48,.25)),url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2000&q=85") center 48%/cover,var(--lake);color:#fff;padding:12vh 5vw 22vh;overflow:hidden}
@@ -46,9 +49,16 @@ input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radiu
 <body>
 <header>
   <span class="logo">KG Tours</span>
-  <a class="admin-link" href="/admin/login" data-t="adminLogin"></a>
-  <div class="langs" role="group" aria-label="Language">
-    <button data-l="ky">КЫР</button><button data-l="en">EN</button><button data-l="ru">РУС</button><button data-l="es">ES</button>
+  <div class="header-actions">
+    <div class="auth-controls" id="authControls" hidden>
+      <a class="admin-link" id="googleLogin" href="/auth/google" data-t="googleLogin"></a>
+      <span class="user-name" id="userName" hidden></span>
+      <button class="admin-link" id="logout" type="button" data-t="logout" hidden></button>
+    </div>
+    <a class="admin-link" href="/admin/login" data-t="adminLogin"></a>
+    <div class="langs" role="group" aria-label="Language">
+      <button data-l="ky">КЫР</button><button data-l="en">EN</button><button data-l="ru">РУС</button><button data-l="es">ES</button>
+    </div>
   </div>
 </header>
 
@@ -87,10 +97,10 @@ input,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radiu
 
 <script>
 const I18N = {
-  ky:{h1:"Кыргызстанды ачыңыз",sub:"Тоо, көл жана жайлоолор аркылуу жолдор. Өтүнмө калтырыңыз — биз байланышабыз.",cta:"Турларды көрүү",adminLogin:"Админ",toursTitle:"Турлар",days:"күн",from:"баштап",book:"Брондоо",name:"Аты-жөнүңүз",contact:"Телефон же Telegram",date:"Башталышы",people:"Адам саны",comment:"Комментарий",send:"Жөнөтүү",close:"Жабуу",ok:"Өтүнмөңүз кабыл алынды. Биз жакында байланышабыз.",err:"Ката кетти. Талаалардын толтурулганын текшерип, кайра аракет кылыңыз."},
-  en:{h1:"Discover Kyrgyzstan",sub:"Routes through mountains, lakes and summer pastures. Send a request and we will get back to you.",cta:"See tours",adminLogin:"Admin",toursTitle:"Tours",days:"days",from:"from",book:"Book",name:"Your name",contact:"Phone or Telegram",date:"Start date",people:"Guests",comment:"Comment",send:"Send request",close:"Close",ok:"Request received. We will contact you soon.",err:"Something went wrong. Check the fields and try again."},
-  ru:{h1:"Откройте Кыргызстан",sub:"Маршруты по горам, озёрам и джайлоо. Оставьте заявку — мы свяжемся с вами.",cta:"Смотреть туры",adminLogin:"Админка",toursTitle:"Туры",days:"дн.",from:"от",book:"Забронировать",name:"Ваше имя",contact:"Телефон или Telegram",date:"Дата начала",people:"Человек",comment:"Комментарий",send:"Отправить заявку",close:"Закрыть",ok:"Заявка принята. Мы скоро свяжемся с вами.",err:"Ошибка. Проверьте поля и попробуйте ещё раз."},
-  es:{h1:"Descubre Kirguistán",sub:"Rutas por montañas, lagos y pastos de verano. Envía tu solicitud y te contactaremos.",cta:"Ver tours",adminLogin:"Admin",toursTitle:"Tours",days:"días",from:"desde",book:"Reservar",name:"Tu nombre",contact:"Teléfono o Telegram",date:"Fecha de inicio",people:"Personas",comment:"Comentario",send:"Enviar solicitud",close:"Cerrar",ok:"Solicitud recibida. Te contactaremos pronto.",err:"Algo salió mal. Revisa los campos e inténtalo de nuevo."}
+  ky:{h1:"Кыргызстанды ачыңыз",sub:"Тоо, көл жана жайлоолор аркылуу жолдор. Өтүнмө калтырыңыз — биз байланышабыз.",cta:"Турларды көрүү",adminLogin:"Админ",googleLogin:"Google менен кирүү",logout:"Чыгуу",toursTitle:"Турлар",days:"күн",from:"баштап",book:"Брондоо",name:"Аты-жөнүңүз",contact:"Телефон же Telegram",date:"Башталышы",people:"Адам саны",comment:"Комментарий",send:"Жөнөтүү",close:"Жабуу",ok:"Өтүнмөңүз кабыл алынды. Биз жакында байланышабыз.",err:"Ката кетти. Талаалардын толтурулганын текшерип, кайра аракет кылыңыз."},
+  en:{h1:"Discover Kyrgyzstan",sub:"Routes through mountains, lakes and summer pastures. Send a request and we will get back to you.",cta:"See tours",adminLogin:"Admin",googleLogin:"Sign in with Google",logout:"Sign out",toursTitle:"Tours",days:"days",from:"from",book:"Book",name:"Your name",contact:"Phone or Telegram",date:"Start date",people:"Guests",comment:"Comment",send:"Send request",close:"Close",ok:"Request received. We will contact you soon.",err:"Something went wrong. Check the fields and try again."},
+  ru:{h1:"Откройте Кыргызстан",sub:"Маршруты по горам, озёрам и джайлоо. Оставьте заявку — мы свяжемся с вами.",cta:"Смотреть туры",adminLogin:"Админка",googleLogin:"Войти через Google",logout:"Выйти",toursTitle:"Туры",days:"дн.",from:"от",book:"Забронировать",name:"Ваше имя",contact:"Телефон или Telegram",date:"Дата начала",people:"Человек",comment:"Комментарий",send:"Отправить заявку",close:"Закрыть",ok:"Заявка принята. Мы скоро свяжемся с вами.",err:"Ошибка. Проверьте поля и попробуйте ещё раз."},
+  es:{h1:"Descubre Kirguistán",sub:"Rutas por montañas, lagos y pastos de verano. Envía tu solicitud y te contactaremos.",cta:"Ver tours",adminLogin:"Admin",googleLogin:"Iniciar sesión con Google",logout:"Cerrar sesión",toursTitle:"Tours",days:"días",from:"desde",book:"Reservar",name:"Tu nombre",contact:"Teléfono o Telegram",date:"Fecha de inicio",people:"Personas",comment:"Comentario",send:"Enviar solicitud",close:"Cerrar",ok:"Solicitud recibida. Te contactaremos pronto.",err:"Algo salió mal. Revisa los campos e inténtalo de nuevo."}
 };
 const $ = s => document.querySelector(s);
 const TOUR_IMAGES = {
@@ -108,6 +118,8 @@ function render(){
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = t[el.dataset.t]);
   document.querySelectorAll(".langs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === lang));
+  $("#logout").textContent = t.logout;
+  $("#googleLogin").textContent = t.googleLogin;
   $("#grid").innerHTML = tours.map(x => `
     <article class="card">
       <div class="thumb" style="background-color:${x.color};background-image:linear-gradient(180deg,rgba(8,28,38,.02),rgba(8,28,38,.3)),url('${tourImage(x.slug)}')">
@@ -132,6 +144,10 @@ $("#grid").onclick = e => {
   $("#msg").textContent = ""; $("#dForm").hidden = false;
   $("#dlg").showModal();
 };
+$("#logout").onclick = async () => {
+  await fetch("/api/auth/logout", {method:"POST"});
+  location.reload();
+};
 $("#close").onclick = () => $("#dlg").close();
 $("#send").onclick = async () => {
   $("#send").disabled = true;
@@ -146,6 +162,18 @@ $("#send").onclick = async () => {
   $("#send").disabled = false;
 };
 
+Promise.all([fetch("/api/auth/config").then(r => r.json()), fetch("/api/auth/me").then(r => r.json())])
+  .then(([config, auth]) => {
+    if(config.google_enabled){
+      $("#authControls").hidden = false;
+      if(auth.user){
+        $("#googleLogin").hidden = true;
+        $("#userName").textContent = auth.user.name;
+        $("#userName").hidden = false;
+        $("#logout").hidden = false;
+      }
+    }
+  });
 fetch("/api/tours").then(r => r.json()).then(d => { tours = d; render(); });
 render();
 </script>

@@ -20,6 +20,18 @@ CREATE TABLE IF NOT EXISTS bookings (
   lang TEXT,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  google_sub TEXT UNIQUE NOT NULL,
+  email TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS user_sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL
+);
 INSERT INTO tours (slug,title,description,days,price_usd,region,color) VALUES
 ('issyk-kul',
  '{"ky":"Ысык-Көл айланасы","en":"Issyk-Kul Lake Loop","ru":"Кольцо вокруг Иссык-Куля","es":"Vuelta al lago Issyk-Kul"}',
